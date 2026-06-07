@@ -1,0 +1,103 @@
+
+<div id="map" style="width:100%;height:580px;border-radius:var(--border-radius-lg);overflow:hidden;border:0.5px solid var(--color-border-tertiary)"></div>
+
+<div style="display:flex;flex-wrap:wrap;gap:12px;padding:10px 2px 2px;font-size:12px;color:var(--color-text-secondary)">
+  <span style="display:flex;align-items:center;gap:5px"><span style="background:#1D9E75;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500">★</span> Recommandé</span>
+  <span style="display:flex;align-items:center;gap:5px"><span style="background:#EF9F27;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500">~</span> Moyen</span>
+  <span style="display:flex;align-items:center;gap:5px"><span style="background:#E24B4A;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500">✕</span> Déconseillé</span>
+  <span style="display:flex;align-items:center;gap:5px"><span style="background:#378ADD;color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500">▲</span> Site naturel</span>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const map = L.map('map', {zoomControl:true}).setView([46.52, 11.78], 9);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap',
+  maxZoom: 17
+}).addTo(map);
+
+function makeIcon(symbol, color, size) {
+  size = size || 28;
+  const html = `<div style="width:${size}px;height:${size}px;background:${color};border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:${Math.round(size*0.45)}px;color:#fff;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,0.3);cursor:pointer">${symbol}</div>`;
+  return L.divIcon({html, className:'', iconSize:[size,size], iconAnchor:[size/2,size/2], popupAnchor:[0,-size/2]});
+}
+
+const GREEN = '#1D9E75', ORANGE = '#EF9F27', RED = '#E24B4A', BLUE = '#378ADD';
+
+const cities = [
+  {lat:46.4767,lng:11.7706,name:'Canazei',type:'green',temp:16,price:210,ann:300,region:'Trentin',alt:1465,note:'Coeur des Dolomites, accès Marmolada & Sella Ronda'},
+  {lat:46.4972,lng:11.8738,name:'Arabba',type:'green',temp:14,price:220,ann:120,region:'Trentin',alt:1601,note:'Calme, authentique, porte de la Sellaronda'},
+  {lat:46.5476,lng:11.8754,name:'Corvara / Alta Badia',type:'green',temp:15,price:280,ann:200,region:'Tyrol du Sud',alt:1568,note:'Village alpin typique, randonnées et panoramas'},
+  {lat:46.3767,lng:11.66,name:'Moena',type:'green',temp:17,price:180,ann:220,region:'Trentin',alt:1184,note:'Prix abordables, belle vallée ladine'},
+  {lat:46.7356,lng:12.2212,name:'Dobbiaco',type:'green',temp:16,price:200,ann:180,region:'Tyrol du Sud',alt:1243,note:'Porte des Tre Cime, Lago di Braies à 10 min'},
+  {lat:46.734,lng:12.2786,name:'San Candido',type:'green',temp:17,price:190,ann:200,region:'Tyrol du Sud',alt:1175,note:'Excellent rapport qualité-prix, village charmant'},
+  {lat:46.2913,lng:11.4604,name:'Cavalese',type:'green',temp:18,price:150,ann:200,region:'Trentin',alt:1000,note:'Prix parmi les plus bas, Val di Fiemme'},
+  {lat:46.2618,lng:11.8005,name:'S. Martino di Castrozza',type:'green',temp:16,price:200,ann:180,region:'Trentin',alt:1444,note:'Cadre grandiose, bon équilibre prix/prestations'},
+  {lat:46.5748,lng:11.6711,name:'Ortisei',type:'orange',temp:17,price:410,ann:480,region:'Tyrol du Sud',alt:1236,note:'Belle destination mais prix élevés en août'},
+  {lat:46.556,lng:11.7559,name:'Selva Val Gardena',type:'orange',temp:15,price:350,ann:310,region:'Tyrol du Sud',alt:1563,note:'Très touristique, prix importants'},
+  {lat:46.5579,lng:11.7223,name:'S. Cristina V.G.',type:'orange',temp:16,price:300,ann:220,region:'Tyrol du Sud',alt:1428,note:'Val Gardena, cadre magnifique mais cher'},
+  {lat:46.7104,lng:11.6525,name:'Bressanone',type:'orange',temp:21,price:180,ann:346,region:'Tyrol du Sud',alt:560,note:'Prix corrects mais trop chaud, éloigné des sommets'},
+  {lat:46.7965,lng:11.9381,name:'Brunico',type:'orange',temp:19,price:165,ann:250,region:'Tyrol du Sud',alt:835,note:'Ville pratique, bonne base mais pas au coeur des Dolomites'},
+  {lat:46.5669,lng:11.56,name:'Castelrotto',type:'orange',temp:18,price:200,ann:150,region:'Tyrol du Sud',alt:1060,note:'Charmant mais peu d\'annonces disponibles en août'},
+  {lat:46.1223,lng:10.9577,name:'Molveno',type:'orange',temp:20,price:160,ann:150,region:'Trentin',alt:864,note:'Beau lac, mais excentré des Dolomites centrales'},
+  {lat:46.5361,lng:12.135,name:"Cortina d'Ampezzo",type:'red',temp:18,price:597,ann:420,region:'Vénétie',alt:1224,note:'Prix JO 2026 : 597€/nuit en moyenne'},
+  {lat:46.4969,lng:11.354,name:'Bolzano',type:'red',temp:25,price:110,ann:336,region:'Tyrol du Sud',alt:262,note:'Trop chaud (25°C), loin des sommets'},
+  {lat:46.6695,lng:11.1598,name:'Merano',type:'red',temp:24,price:100,ann:290,region:'Tyrol du Sud',alt:325,note:'Trop chaud (24°C), station thermale'},
+  {lat:46.0674,lng:11.1267,name:'Trento',type:'red',temp:24,price:95,ann:400,region:'Trentin',alt:194,note:'Trop chaud, ville de plaine'},
+  {lat:46.1416,lng:12.2148,name:'Belluno',type:'red',temp:22,price:90,ann:150,region:'Vénétie',alt:383,note:'Ville de plaine, éloignée des sommets'},
+  {lat:46.8963,lng:11.4321,name:'Vipiteno',type:'red',temp:18,price:130,ann:100,region:'Tyrol du Sud',alt:946,note:'Trop peu d\'annonces, hors des Dolomites'},
+  {lat:46.552,lng:12.4355,name:'Auronzo di Cadore',type:'red',temp:19,price:130,ann:100,region:'Vénétie',alt:866,note:'Peu d\'annonces, excentré à l\'est'},
+];
+
+const nature = [
+  {lat:46.6187,lng:12.3028,name:'Tre Cime di Lavaredo',note:'Icône des Dolomites · Boucle 9km · Réservation obligatoire en août (40€)'},
+  {lat:46.6943,lng:12.0854,name:'Lago di Braies',note:'Lac turquoise emblématique · Arriver avant 8h en août'},
+  {lat:46.4384,lng:11.864,name:'Marmolada',note:'Toit des Dolomites (3342m) · Glacier & télécabine panoramique'},
+  {lat:46.5423,lng:11.6169,name:'Alpe di Siusi',note:'Plus grand alpage d\'Europe · Panoramas sur Sassolungo & Sciliar'},
+  {lat:46.4092,lng:11.5751,name:'Lago di Carezza',note:'Lac émeraude au pied du Latemar · Parking 3€/h'},
+  {lat:46.5092,lng:11.7583,name:'Passo Sella',note:'Col mythique de la Sellaronda · Vues 360° sur le massif du Sella'},
+  {lat:46.598,lng:11.7242,name:'Seceda',note:'Crêtes iconiques des Puez-Odle · Télécabine depuis Ortisei (48€)'},
+  {lat:46.5826,lng:12.2544,name:'Lago di Misurina',note:'Lac alpin à 1754m · Base de départ pour les Tre Cime'},
+  {lat:46.5099,lng:12.0516,name:'Cinque Torri',note:'5 tours rocheuses + musée WWI · Télésiège depuis Cortina'},
+  {lat:46.4888,lng:11.8118,name:'Passo Pordoi',note:'Col à 2239m · Télécabine vers Sass Pordoi · Vue panoramique totale'},
+];
+
+const colorMap = {green:GREEN, orange:ORANGE, red:RED};
+const symbolMap = {green:'★', orange:'~', red:'✕'};
+
+cities.forEach(d => {
+  const color = colorMap[d.type];
+  const symbol = symbolMap[d.type];
+  const popup = `<div style="font-family:sans-serif;min-width:180px">
+    <div style="font-weight:600;font-size:13px;margin-bottom:4px">${d.name}</div>
+    <div style="font-size:11px;color:#666;margin-bottom:6px">${d.region} · ${d.alt}m</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:6px">
+      <div style="background:#f5f5f5;border-radius:4px;padding:4px;text-align:center">
+        <div style="font-size:10px;color:#888">Moy. août</div>
+        <div style="font-weight:600;font-size:13px">${d.temp}°C</div>
+      </div>
+      <div style="background:#f5f5f5;border-radius:4px;padding:4px;text-align:center">
+        <div style="font-size:10px;color:#888">Prix/nuit</div>
+        <div style="font-weight:600;font-size:13px">${d.price}€</div>
+      </div>
+      <div style="background:#f5f5f5;border-radius:4px;padding:4px;text-align:center">
+        <div style="font-size:10px;color:#888">Annonces</div>
+        <div style="font-weight:600;font-size:13px">~${d.ann}</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:#555;border-top:1px solid #eee;padding-top:5px">${d.note}</div>
+  </div>`;
+  L.marker([d.lat,d.lng], {icon:makeIcon(symbol,color,30)}).addTo(map).bindPopup(popup, {maxWidth:220});
+});
+
+nature.forEach(d => {
+  const popup = `<div style="font-family:sans-serif;min-width:160px">
+    <div style="font-weight:600;font-size:13px;color:#185FA5;margin-bottom:4px">▲ ${d.name}</div>
+    <div style="font-size:11px;color:#555">${d.note}</div>
+  </div>`;
+  L.marker([d.lat,d.lng], {icon:makeIcon('▲',BLUE,26)}).addTo(map).bindPopup(popup, {maxWidth:210});
+});
+</script>
